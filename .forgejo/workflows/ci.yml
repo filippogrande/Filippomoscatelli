@@ -95,18 +95,21 @@ jobs:
           set -euo pipefail
           IMAGE="docker.io/filippogrande/cv-website:pr-${{ github.event.pull_request.number }}"
           docker pull "$IMAGE"
-          docker run --rm -d -p 8080:80 --name test-cv "$IMAGE"
+          docker run --rm -d --name test-cv "$IMAGE"
           trap 'docker stop test-cv >/dev/null 2>&1 || true' EXIT
+
+          # Con dind la porta pubblicata non e' raggiungibile da 127.0.0.1 del job:
+          # si usa il wget di busybox dentro il container (niente pacchetti extra).
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
+            if docker exec test-cv wget -q -O /dev/null http://127.0.0.1/health; then break; fi
             sleep 1
           done
-          curl -fsS http://127.0.0.1:8080/health
-          curl -fsS -o /dev/null http://127.0.0.1:8080/
+          docker exec test-cv wget -q -O /dev/null http://127.0.0.1/health
+          docker exec test-cv wget -q -O /dev/null http://127.0.0.1/
+
           for f in filippomoscatelli_it.pdf filippomoscatelli_en.pdf; do
-            code="$(curl -s -o "$f" -w '%{http_code}' "http://127.0.0.1:8080/$f")"
-            test "$code" = "200"
-            test -s "$f"
-            test "$(head -c 5 "$f")" = "%PDF-"
-            echo "$f OK ($(wc -c < "$f") byte)"
+            docker exec test-cv wget -q -O "/tmp/$f" "http://127.0.0.1/$f"
+            docker exec test-cv sh -c "test -s /tmp/$f"
+            test "$(docker exec test-cv head -c 5 "/tmp/$f")" = "%PDF-"
+            echo "$f OK"
           done
