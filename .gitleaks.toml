@@ -1,0 +1,12 @@
+# Il repo e' un sito statico: data-key / data-lang / data-period-* sono chiavi i18n
+# negli attributi HTML e nei commenti, non segreti. gitleaks le scambia per API key
+# (regola generic-api-key). Questa allowlist riguarda solo quelle righe.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Attributi data-* i18n (chiavi di traduzione), non segreti"
+regexTarget = "line"
+regexes = [
+  '''data-(?:key|lang|period-start|period-end)\s*=''',
+]
