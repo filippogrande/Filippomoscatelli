@@ -59,10 +59,11 @@
 - **Base image aggiornata**: le CVE si accumulano nella base, non nel Dockerfile. Un'immagine
   nginx costruita a maggio portava openssl e pcre2 non patchati; si sceglie una patch recente
   della stessa serie (1.31.x) invece di restare fermi sulla minor.
-- **Dependabot**: ogni manifest (`package.json`, `Dockerfile`, `docker-compose.yml`,
-  `.github/workflows/`) DEVE avere la sua voce in `.github/dependabot.yml`, aggiornata nella
-  stessa PR che tocca un manifest. Stato attuale: `docker`, `docker-compose`, `github-actions`
-  su `/`, `npm` su `/scripts`.
+- **Dependabot**: ogni manifest (`package.json`, `Dockerfile`, `docker-compose.yml`) DEVE
+  avere la sua voce in `.github/dependabot.yml`, aggiornata nella stessa PR che tocca un
+  manifest. Stato attuale: `docker`, `docker-compose`, `github-actions` su `/`, `npm` su
+  `/scripts`. Le action Forgejo in `.forgejo/workflows/` sono richiamate con `@main`, non
+  versionate, quindi non passano da Dependabot.
 - Il file vale solo sul branch di default: agisce dopo il merge.
 
 ## PDF del CV
