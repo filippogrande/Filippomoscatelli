@@ -137,18 +137,21 @@ Il repo ha tre workflow Forgejo (`.forgejo/workflows/`).
 
 ### `.forgejo/workflows/ci.yml` ("CI (PR)")
 
-Su pull request verso `main`, cinque job:
+Su pull request verso `main`, sei job:
 
 - `check`: valida gli `.html` con `html-validate` (config `.htmlvalidate.json`, esclusioni
-  `.htmlvalidateignore`), la sintassi di `js/` con `eslint` e i doc con `scripts/check-docs.mjs`
+  `.htmlvalidateignore`), la sintassi di `js/` con `eslint`, i doc con `scripts/check-docs.mjs`
   (fallisce se un doc cita un file o un target `make` inesistente, o un pezzo della vecchia
-  infrastruttura rimossa).
+  infrastruttura rimossa) e l'impronta delle sorgenti PDF con `scripts/pdf-fingerprint.mjs
+  --check` (fallisce se sono cambiate senza `make pdf`).
 - `secrets`: `gitleaks` sul working tree.
 - `security`: `trivy fs` (vuln, secret, misconfig); il finding `DS-0002` sul Dockerfile e'
   soppresso in `.trivyignore` finche' non si passa a nginx non-root (task Vikunja #17).
 - `review`: due review LLM (`bugs`, `security`), consigliano soltanto (`continue-on-error`,
   `fail-on: none`).
 - `image`: build `linux/amd64` e push dei tag `pr-N` e `sha-<7>`.
+- `smoke`: avvia l'immagine `pr-N` e verifica `/health`, `/` e i due PDF (200, non vuoti,
+  firma `%PDF-`).
 
 ### `.forgejo/workflows/release.yml` ("Release")
 
