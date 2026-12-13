@@ -26,6 +26,9 @@ jobs:
       - name: Docs alignment
         run: node scripts/check-docs.mjs
 
+      - name: PDF allineati alle sorgenti
+        run: node scripts/pdf-fingerprint.mjs --check
+
   secrets:
     runs-on: ubuntu-latest
     steps:
@@ -81,3 +84,29 @@ jobs:
           tags: "pr-${{ github.event.pull_request.number }},sha"
           username: ${{ secrets.DOCKERHUB_USER }}
           token: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: image
+    steps:
+      - name: Avvia l'immagine della PR e verifica le pagine
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="docker.io/filippogrande/cv-website:pr-${{ github.event.pull_request.number }}"
+          docker pull "$IMAGE"
+          docker run --rm -d -p 8080:80 --name test-cv "$IMAGE"
+          trap 'docker stop test-cv >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS -o /dev/null http://127.0.0.1:8080/
+          for f in filippomoscatelli_it.pdf filippomoscatelli_en.pdf; do
+            code="$(curl -s -o "$f" -w '%{http_code}' "http://127.0.0.1:8080/$f")"
+            test "$code" = "200"
+            test -s "$f"
+            test "$(head -c 5 "$f")" = "%PDF-"
+            echo "$f OK ($(wc -c < "$f") byte)"
+          done
