@@ -1,0 +1,52 @@
+# Rigenera i PDF del CV a richiesta e apre una PR con PDF + impronta.
+# Il runner act-22.04 non ha Chrome: si scarica Chrome for Testing e si installano
+# le librerie di sistema. `make pdf` aggiorna anche scripts/pdf-sources.sha256.
+name: Rigenera PDF
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Installa Chrome headless
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2 libatspi2.0-0
+          npx --yes @puppeteer/browsers install chrome@stable --path /tmp/chrome
+          CHROME_BIN="$(find /tmp/chrome -type f -name chrome | head -n1)"
+          test -n "$CHROME_BIN"
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+
+      - name: Genera i PDF e aggiorna l'impronta
+        run: make pdf
+
+      - name: Apri una PR con i PDF rigenerati
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BRANCH="pdf/rigenera-$(date +%Y%m%d-%H%M%S)"
+          git config user.name "forgejo-actions"
+          git config user.email "forgejo@filippomoscatelli.com"
+          git add filippomoscatelli_it.pdf filippomoscatelli_en.pdf scripts/pdf-sources.sha256
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica: PDF gia' allineati."
+            exit 0
+          fi
+          git checkout -b "$BRANCH"
+          git commit -m "pdf: rigenera i PDF del CV"
+          git push origin "$BRANCH"
+          curl -fsS -X POST "${{ github.server_url }}/api/v1/repos/${{ github.repository }}/pulls" \
+            -H "Authorization: token $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"head\":\"$BRANCH\",\"base\":\"main\",\"title\":\"pdf: rigenera i PDF del CV\",\"body\":\"Generati da workflow_dispatch (Rigenera PDF).\"}"
