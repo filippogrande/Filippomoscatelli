@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FINGERPRINT = path.join(ROOT, 'scripts', 'pdf-sources.sha256');
 
 // Asset caricati da print-cv.html + JSON letti da js/print-cv.js.
-const EXTRA = ['print-cv.html', 'js/print-cv.js', 'js/language.v2.js'];
+const EXTRA = ['index.html', 'print-cv.html', 'js/print-cv.js', 'js/language.v2.js'];
 const DIRS = [
   ['css', ['.css']],
   ['data', ['.json']],
