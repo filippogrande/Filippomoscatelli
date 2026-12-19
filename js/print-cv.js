@@ -245,8 +245,12 @@
       if (dur) e.appendChild(el('div', 'cv-entry__place', dur));
 
       if (w.description) {
-        var desc = String(w.description).replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
-        e.appendChild(el('p', 'cv-entry__desc', desc));
+        var p = el('p', 'cv-entry__desc');
+        String(w.description).split(/\r?\n/).forEach(function (line, i) {
+          if (i) p.appendChild(document.createElement('br'));
+          p.appendChild(document.createTextNode(line.trim()));
+        });
+        e.appendChild(p);
       }
 
       if (w.tech && w.tech.length) {

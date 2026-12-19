@@ -51,9 +51,11 @@ risponde alla tua domanda, apri il file e cerca il simbolo. Tre letture, non di 
 | Chi builda l'immagine da GitHub | `build-from-github.sh` | `docker buildx build --platform` |
 | Chi testa il container | `test-deployment.sh` | `test_container()` |
 | Elenco dei comandi disponibili | `Makefile` | target `build`, `build-github`, `push`, `run`, `stop`, `logs`, `clean`, `test`, `test-full`, `pdf`, `dev` |
-| Cosa builda e pubblica la CI (docker image) | `.github/workflows/deploy.yml` | job `build`, `security-scan`, `release` |
-| Chi rigenera i PDF del CV a ogni build | `.github/workflows/deploy.yml` | step `Generate CV PDFs` (prima della build Docker) |
-| Chi valida HTML, JS e doc su ogni push/PR | `.github/workflows/ci.yml` | job `html`, `js`, `docs` |
+| Cosa builda e pubblica la CI (docker image) | `.forgejo/workflows/release.yml` | job `check`, `image` |
+| Chi rigenera i PDF del CV | `Makefile` | target `pdf` (manuale: la CI non li rigenera) |
+| Chi impedisce ai PDF di invecchiare | `scripts/pdf-fingerprint.mjs` | `--check` in CI, `--write` in `make pdf` |
+| Chi valida HTML, JS e doc su ogni push/PR | `.forgejo/workflows/ci.yml` | job `check` |
+| Chi avvia l'immagine della PR | `.forgejo/workflows/ci.yml` | job `smoke` (health + PDF) |
 | Configurazione html-validate | `.htmlvalidate.json` | preset `recommended`, stile off |
 | File esclusi dalla validazione HTML | `.htmlvalidateignore` | oggi solo `FoodDelivery/` |
 | Configurazione ESLint (solo parser) | `eslint.config.js` | flat config, nessuna regola |

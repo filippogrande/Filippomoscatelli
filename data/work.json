@@ -5,7 +5,7 @@
     "startDate": "2026-02",
     "location": "Brugherio, Lombardia, Italia",
     "modality": "Ibrida",
-    "description": "Progettazione ed esecuzione di test funzionali su hOn, l'app mobile IoT di Haier Europe, in un ecosistema di dispositivi connessi su larga scala. Scrittura e manutenzione di test case end-to-end e di non regressione a partire dai requisiti dei Product Owner, con validazione delle funzionalità contro specifiche e criteri di accettazione. Tracciamento dei difetti su Jira con report strutturati e riproducibili e distinzione tra bug di firmware dell'appliance e software dell'app. Supporto ai colleghi nelle attività di test e collaborazione con il team di sviluppo, in un flusso di lavoro agile quotidiano in inglese.",
+    "description": "• Test funzionali su hOn, l'app mobile IoT di Haier Europe, e sugli elettrodomestici connessi; scrittura e manutenzione di test case manuali end-to-end dai requisiti dei Product Owner, test case di regressione e di performance, con supporto di tool AI e validazione contro specifiche e criteri di accettazione.\n• Triage dei difetti su Jira con report strutturati e riproducibili, assegnazione di priorità e distinzione tra bug di firmware dell'elettrodomestico e del software dell'app.\n• Gestione autonoma di alcuni test di funzionalità critiche nel team: analisi delle criticità di integrazione, definizione di cosa e come testare, coordinamento con team interni ed esterni per alcuni di questi test.\n• Punto di riferimento per alcuni colleghi sulle attività; lavoro quotidiano in inglese.",
     "tech": ["Jira","Test case design","Functional testing","Regression testing","Mobile testing","Requirement validation","SQL","PostgreSQL","Agile","Scrum","Bug triage","Teamwork","Problem solving"]
   }
 ]

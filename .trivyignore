@@ -1,0 +1,4 @@
+# Finding reale, non un falso positivo: il Dockerfile non ha USER e nginx gira come root.
+# Hardening fuori scope per la migrazione CI -> task Vikunja #17 ("CV image: nginx non-root").
+# Ignore mirato al solo check; il resto di trivy (vuln/secret/misconfig) resta attivo.
+AVD-DS-0002

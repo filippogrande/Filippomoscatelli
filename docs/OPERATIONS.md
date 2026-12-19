@@ -51,8 +51,9 @@ docker build -t filippogrande/cv-website:latest .
 `filippogrande/cv-website:latest` non esiste in locale: in quel caso buildarla prima con
 `make build-github`.
 
-La CI fa il suo smoke test a ogni giro: su PR build + `docker run` + `curl /health`;
-su `main` anche build multi-platform, push e scan Trivy.
+La CI builda e pubblica: su PR `.forgejo/workflows/ci.yml` builda solo `amd64`, pusha i tag
+`pr-N`/`sha` e avvia l'immagine per verificare `/health`, `/` e i due PDF; su `main`
+`.forgejo/workflows/release.yml` builda multi-platform (`amd64,arm64`) e pusha `latest`/`sha`.
 
 ## Generare i PDF del CV
 
@@ -68,11 +69,13 @@ e scrive `filippomoscatelli_it.pdf` / `filippomoscatelli_en.pdf` in root.
 
 - Richiede Node 20+ e Chrome/Chromium. Se il browser non e' in un percorso standard,
   indicarlo con `CHROME_PATH=/percorso/chrome make pdf`.
-- **In CI e' automatico**: il job `build` di `.github/workflows/deploy.yml` lancia
-  `Generate CV PDFs` prima della build Docker, quindi l'immagine pubblicata contiene
-  sempre i PDF aggiornati. Non serve committare i PDF a mano dopo una modifica ai contenuti.
-- Se buildi da GitHub (`make build-github`) senza passare dalla CI, lancia prima `make pdf`:
-  quella build non rigenera i PDF.
+- **La CI non li rigenera piu'**: la migrazione a Forgejo non ha portato lo step Chrome.
+  Dopo una modifica ai contenuti lancia `make pdf` e committa i due PDF nella stessa PR,
+  altrimenti l'immagine pubblicata continua a servire i PDF vecchi.
+- **L'impronta te lo ricorda**: `make pdf` scrive `scripts/pdf-sources.sha256` (hash di
+  `print-cv.html`, `js/print-cv.js`, `js/language.v2.js`, `data/*.json`, `css/*.css`). La CI
+  ricalcola l'hash e fallisce se le sorgenti cambiano senza rigenerare; in locale `make pdf-check`.
+- Anche `make build-github` non rigenera i PDF: lancia prima `make pdf`.
 - Verifica rapida dell'output: apri il PDF e controlla che stia in una pagina A4 piena
   (il renderer scende di scala fino al 94%; se non basta, la build fallisce).
 

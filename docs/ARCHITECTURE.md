@@ -107,11 +107,11 @@ Cambiare lingua sul CV non cambia la pagina Food Delivery, e viceversa.
 
 ## Build e pubblicazione
 
-- La CI (`.github/workflows/deploy.yml`) builda e pubblica su Docker Hub. Su PR builda solo
-  `linux/amd64` e fa smoke test; su push in `main` builda multi-platform e pusha.
-- **Tag**: `<VERSION>`, `sha-<7>` sempre; `latest` solo quando la patch e' `0` (X.Y.0),
-  altrimenti `pre-release`. I tag si calcolano in shell e si stampano nel log del run: un
-  `image: ...:latest` nel compose non riceve le patch.
+- La CI Forgejo builda e pubblica su Docker Hub. `.forgejo/workflows/ci.yml` (PR) builda solo
+  `linux/amd64` con tag `pr-N` e `sha-<7>`, senza toccare `latest`; `.forgejo/workflows/release.yml`
+  (push in `main`) builda multi-platform (`amd64,arm64`) e pusha `latest` + `sha-<7>`.
+- I PDF del CV non sono piu' rigenerati dalla CI: si generano in locale con `make pdf` e si
+  committano (vedi `docs/OPERATIONS.md`).
 - `build-from-github.sh` e' la build locale multi-platform dall'URL del repository: non pusha,
   serve a provare l'immagine senza aspettare la CI.
 - Il deploy in produzione **non** e' automatico: dopo il merge l'immagine e' su Docker Hub ma il
@@ -133,26 +133,33 @@ Un solo `server` sulla porta 80 con:
 
 ## La CI
 
-Il repo ha due workflow.
+Il repo ha tre workflow Forgejo (`.forgejo/workflows/`).
 
-### `.github/workflows/deploy.yml` ("Build and Deploy CV Website")
+### `.forgejo/workflows/ci.yml` ("CI (PR)")
 
-- `build`: su PR verso `main` builda solo `linux/amd64` e fa smoke test (incluso un controllo
-  che i PDF e `/print-cv.html` esistano **dentro** l'immagine); su push in `main` builda
-  multi-platform, pusha e pubblica i tag.
-- `security-scan`: solo su `main`, Trivy con upload SARIF e tabella nel log.
-- `release`: solo su push in `main`, crea il tag `v<VERSION>` e un deployment `production` in
-  stato `pending`, che diventa `success` con il workflow manuale `Confirm production deploy`.
+Su pull request verso `main`, sei job:
 
-deploy.yml ignora i push che toccano solo `README.md`, `.gitignore` e `docs/**`: una PR di sola
-documentazione non builda l'immagine.
+- `check`: valida gli `.html` con `html-validate` (config `.htmlvalidate.json`, esclusioni
+  `.htmlvalidateignore`), la sintassi di `js/` con `eslint`, i doc con `scripts/check-docs.mjs`
+  (fallisce se un doc cita un file o un target `make` inesistente, o un pezzo della vecchia
+  infrastruttura rimossa) e l'impronta delle sorgenti PDF con `scripts/pdf-fingerprint.mjs
+  --check` (fallisce se sono cambiate senza `make pdf`).
+- `secrets`: `gitleaks` sul working tree.
+- `security`: `trivy fs` (vuln, secret, misconfig); il finding `DS-0002` sul Dockerfile e'
+  soppresso in `.trivyignore` finche' non si passa a nginx non-root (task Vikunja #17).
+- `review`: due review LLM (`bugs`, `security`), consigliano soltanto (`continue-on-error`,
+  `fail-on: none`).
+- `image`: build `linux/amd64` e push dei tag `pr-N` e `sha-<7>`.
+- `smoke`: avvia l'immagine `pr-N` e verifica `/health`, `/` e i due PDF (200, non vuoti,
+  firma `%PDF-`).
 
-### `.github/workflows/ci.yml` ("CI")
+### `.forgejo/workflows/release.yml` ("Release")
 
-Tre job, sia su push che su pull request verso `main`:
+Su push in `main`, due job: `check` (gli stessi controlli deterministici) e `image`, che builda
+multi-platform (`linux/amd64,linux/arm64`) e pusha `latest` + `sha-<7>`. `latest` nasce solo da
+`main`.
 
-- `html`: valida i file `.html` con `html-validate` (config: `.htmlvalidate.json`; esclusioni:
-  `.htmlvalidateignore`, oggi solo `FoodDelivery/`).
-- `js`: verifica la sintassi dei file in `js/` con `eslint` (flat config, solo parser).
-- `docs`: esegue `scripts/check-docs.mjs`, che fallisce se un doc cita un file che non esiste,
-  un target `make` che non esiste, o un pezzo della vecchia infrastruttura rimossa.
+### `.forgejo/workflows/mirror.yml` ("Mirror su GitHub")
+
+Schedulato ogni notte e lanciabile a mano: pusha `main` e i tag su GitHub e verifica che lo sha
+remoto coincida con quello locale.

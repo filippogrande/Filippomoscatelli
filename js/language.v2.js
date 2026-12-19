@@ -60,6 +60,7 @@ const translations = {
         ,
         // Skill tags
         'skill-jira': 'Jira',
+        'skill-apptim': 'Mobile performance testing (Apptim)',
         'skill-functional-testing': 'Test funzionale',
         'skill-mobile-testing': 'Mobile testing',
         'skill-requirement-validation': 'Validazione requisiti',
@@ -126,6 +127,7 @@ const translations = {
         ,
         // Skill tags
         'skill-jira': 'Jira',
+        'skill-apptim': 'Mobile performance testing (Apptim)',
         'skill-functional-testing': 'Functional testing',
         'skill-mobile-testing': 'Mobile testing',
         'skill-requirement-validation': 'Requirement validation',

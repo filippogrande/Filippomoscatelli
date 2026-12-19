@@ -55,20 +55,22 @@
 
 - **Dipendenze pinnate**: Node con `package-lock.json` committato (unico manifest:
   `scripts/package.json`, che serve solo a generare i PDF), immagini Docker con tag espliciti
-  (`nginx:1.31.8-alpine-slim`, mai `:latest`), GitHub Actions con tag di versione.
+  (`nginx:1.31.8-alpine-slim`, mai `:latest`); le action Forgejo sono richiamate con `@main`.
 - **Base image aggiornata**: le CVE si accumulano nella base, non nel Dockerfile. Un'immagine
   nginx costruita a maggio portava openssl e pcre2 non patchati; si sceglie una patch recente
   della stessa serie (1.31.x) invece di restare fermi sulla minor.
-- **Dependabot**: ogni manifest (`package.json`, `Dockerfile`, `docker-compose.yml`,
-  `.github/workflows/`) DEVE avere la sua voce in `.github/dependabot.yml`, aggiornata nella
-  stessa PR che tocca un manifest. Stato attuale: `docker`, `docker-compose`, `github-actions`
-  su `/`, `npm` su `/scripts`.
+- **Dependabot**: ogni manifest (`package.json`, `Dockerfile`, `docker-compose.yml`) DEVE
+  avere la sua voce in `.github/dependabot.yml`, aggiornata nella stessa PR che tocca un
+  manifest. Stato attuale: `docker`, `docker-compose`, `github-actions` su `/`, `npm` su
+  `/scripts`. Le action Forgejo in `.forgejo/workflows/` sono richiamate con `@main`, non
+  versionate, quindi non passano da Dependabot.
 - Il file vale solo sul branch di default: agisce dopo il merge.
 
 ## PDF del CV
 
-- **I PDF non si committano a mano**: li genera la CI da `print-cv.html` prima della build
-  Docker, e finiscono nell'immagine. In locale `make pdf`.
+- **I PDF si generano con `make pdf`** da `print-cv.html` e si committano insieme all'impronta
+  `scripts/pdf-sources.sha256`: la CI non li rigenera, ma `--check` fallisce se le sorgenti
+  cambiano senza rigenerarli.
 - **Il renderer si auto-adatta**: misura il contenuto e riduce a passi dello 0,5% finche' sta in
   una A4 (limite 94%). Se nemmeno al 94% ci sta, la build fallisce: significa che il testo va
   accorciato, non rimpicciolito.

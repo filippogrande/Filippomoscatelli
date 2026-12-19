@@ -3,7 +3,7 @@
 # Il deploy non e' piu' su Kubernetes: l'immagine la pubblica la CI su Docker Hub
 # e sul master si fa `docker compose pull && docker compose up -d`.
 
-.PHONY: help build build-github push run stop logs clean test test-full pdf dev
+.PHONY: help build build-github push run stop logs clean test test-full pdf pdf-check dev
 
 # Variabili
 IMAGE_NAME = filippogrande/cv-website
@@ -64,7 +64,11 @@ test-full: ## Test completo del deployment
 pdf: ## Genera i PDF del CV da print-cv.html (richiede Chrome/Chromium)
 	@echo "📄 Generating CV PDFs from print-cv.html..."
 	cd scripts && npm install --no-audit --no-fund && npm run build
+	node scripts/pdf-fingerprint.mjs --write
 	@echo "✅ PDF generati: filippomoscatelli_it.pdf, filippomoscatelli_en.pdf"
+
+pdf-check: ## Verifica che i PDF siano allineati alle sorgenti (senza Chrome)
+	node scripts/pdf-fingerprint.mjs --check
 
 dev: build run ## Build e avvia per sviluppo locale
 

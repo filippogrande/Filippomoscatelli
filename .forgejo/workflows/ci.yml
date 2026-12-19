@@ -1,0 +1,115 @@
+# CI sulle PR: i gate deterministici (html, eslint, docs, gitleaks, trivy) bloccano;
+# la review LLM consiglia soltanto (aggirabile con prompt injection, non deterministica).
+# Le action si richiamano con @main: le PR su ci-templates non passano a caso e le action
+# cambiano spesso; l'unico che scrive sui repo e' Filippo.
+name: CI (PR)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate HTML
+        run: npx --yes html-validate "**/*.html"
+
+      - name: JS syntax check
+        run: |
+          npm install --save-dev eslint
+          npx eslint js/
+
+      - name: Docs alignment
+        run: node scripts/check-docs.mjs
+
+      - name: PDF allineati alle sorgenti
+        run: node scripts/pdf-fingerprint.mjs --check
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Secrets scan (gitleaks)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/secrets-scan@main
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Security scan (trivy)
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/security-scan@main
+
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # continue-on-error: un guasto tecnico della review (chiave assente, quota,
+      # endpoint giu') non deve fermare la pipeline. Se non gira, il merge lo decide
+      # comunque una persona guardando i gate verdi.
+      - name: Review bug (consiglia soltanto)
+        continue-on-error: true
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/llm-review@main
+        with:
+          profile: bugs
+          scope: diff
+          fail-on: none
+          gateway-key: ${{ secrets.OPENCODE_API_KEY }}
+
+      - name: Review sicurezza (consiglia soltanto)
+        continue-on-error: true
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/llm-review@main
+        with:
+          profile: security
+          exposure: lan
+          scope: diff
+          fail-on: none
+          gateway-key: ${{ secrets.OPENCODE_API_KEY }}
+
+  image:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build e push tag pr-N + sha
+        uses: http://10.0.0.5:8300/Filippo/ci-templates/docker-build-push@main
+        with:
+          image: filippogrande/cv-website
+          tags: "pr-${{ github.event.pull_request.number }},sha"
+          username: ${{ secrets.DOCKERHUB_USER }}
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: image
+    steps:
+      - name: Avvia l'immagine della PR e verifica le pagine
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="docker.io/filippogrande/cv-website:pr-${{ github.event.pull_request.number }}"
+          docker pull "$IMAGE"
+          docker run --rm -d --name test-cv "$IMAGE"
+          trap 'docker stop test-cv >/dev/null 2>&1 || true' EXIT
+
+          # Con dind la porta pubblicata non e' raggiungibile da 127.0.0.1 del job:
+          # si usa il wget di busybox dentro il container (niente pacchetti extra).
+          for i in $(seq 1 30); do
+            if docker exec test-cv wget -q -O /dev/null http://127.0.0.1/health; then break; fi
+            sleep 1
+          done
+          docker exec test-cv wget -q -O /dev/null http://127.0.0.1/health
+          docker exec test-cv wget -q -O /dev/null http://127.0.0.1/
+
+          for f in filippomoscatelli_it.pdf filippomoscatelli_en.pdf; do
+            docker exec test-cv wget -q -O "/tmp/$f" "http://127.0.0.1/$f"
+            docker exec test-cv sh -c "test -s /tmp/$f"
+            test "$(docker exec test-cv head -c 5 "/tmp/$f")" = "%PDF-"
+            echo "$f OK"
+          done
